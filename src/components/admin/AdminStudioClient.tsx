@@ -14,7 +14,10 @@ import {
   Sliders,
   Users,
   BookOpen,
+  Eye,
+  EyeOff,
   Inbox,
+  KeyRound,
   Languages,
   LogOut,
   X,
@@ -138,6 +141,33 @@ export default function AdminStudioClient({
 
   // Brand Editor State
   const [brandLang, setBrandLang] = useState<LangTab>("en");
+
+  // Password Change Modal State
+  const [passwordModalOpen, setPasswordModalOpen] = useState(false);
+  const [newPassword, setNewPassword] = useState("");
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [updatingPassword, setUpdatingPassword] = useState(false);
+
+  const handleUpdatePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (newPassword.trim().length < 8) {
+      alert("Password must be at least 8 characters.");
+      return;
+    }
+    setUpdatingPassword(true);
+    const { error } = await supabase.auth.updateUser({
+      password: newPassword,
+    });
+    setUpdatingPassword(false);
+    if (error) {
+      alert(error.message);
+      return;
+    }
+    setNewPassword("");
+    setShowNewPassword(false);
+    setPasswordModalOpen(false);
+    notify("Your CMS password has been updated.");
+  };
 
   const notify = (msg: string) => {
     setToast(msg);
@@ -546,7 +576,7 @@ export default function AdminStudioClient({
           </div>
         </div>
 
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-3">
           <Link
             href="/"
             target="_blank"
@@ -555,6 +585,15 @@ export default function AdminStudioClient({
             <span>View Live Site</span>
             <ExternalLink className="w-3.5 h-3.5" />
           </Link>
+
+          <button
+            type="button"
+            onClick={() => setPasswordModalOpen(true)}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 border border-white/20 text-xs font-semibold uppercase tracking-wider hover:bg-white hover:text-black transition-colors cursor-pointer"
+          >
+            <KeyRound className="w-3.5 h-3.5" />
+            <span>Password</span>
+          </button>
 
           <form action="/auth/signout" method="post">
             <button
@@ -576,6 +615,108 @@ export default function AdminStudioClient({
         >
           <Check className="w-4 h-4 text-emerald-400" />
           <span>{toast}</span>
+        </div>
+      )}
+
+      {/* Change Password Modal */}
+      {passwordModalOpen && (
+        <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-center justify-center p-4">
+          <form
+            onSubmit={handleUpdatePassword}
+            className="bg-white border border-black w-full max-w-md p-6 md:p-8 space-y-5 shadow-2xl"
+          >
+            <div className="flex items-center justify-between pb-3 border-b border-black/12">
+              <div>
+                <h2 className="text-lg font-extrabold tracking-tight">
+                  Change CMS Password
+                </h2>
+                <p className="text-xs font-mono text-black/55">{admin.email}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setPasswordModalOpen(false);
+                  setNewPassword("");
+                }}
+                aria-label="Close password dialog"
+                className="p-2 border border-black/15 hover:bg-black hover:text-white cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <input
+              type="email"
+              name="username"
+              autoComplete="username"
+              value={admin.email}
+              readOnly
+              className="sr-only"
+              tabIndex={-1}
+              aria-hidden="true"
+            />
+
+            <div className="flex flex-col gap-1.5">
+              <div className="flex items-center justify-between">
+                <label
+                  htmlFor="new-password"
+                  className="text-xs font-bold uppercase tracking-wider"
+                >
+                  New Password (min 8 chars)
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setShowNewPassword((prev) => !prev)}
+                  className="inline-flex items-center gap-1 text-xs text-black/60 hover:text-black cursor-pointer"
+                >
+                  {showNewPassword ? (
+                    <>
+                      <EyeOff className="w-3.5 h-3.5" />
+                      <span>Hide</span>
+                    </>
+                  ) : (
+                    <>
+                      <Eye className="w-3.5 h-3.5" />
+                      <span>Show</span>
+                    </>
+                  )}
+                </button>
+              </div>
+              <input
+                id="new-password"
+                name="new-password"
+                type={showNewPassword ? "text" : "password"}
+                required
+                minLength={8}
+                autoComplete="new-password"
+                enterKeyHint="done"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                placeholder="Enter a strong password..."
+                className="h-11 px-3.5 border border-black/25 text-sm"
+              />
+            </div>
+
+            <div className="flex items-center justify-end gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setPasswordModalOpen(false);
+                  setNewPassword("");
+                }}
+                className="px-4 py-2.5 border border-black/20 text-xs font-bold uppercase tracking-wider cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={updatingPassword}
+                className="px-5 py-2.5 bg-black text-white text-xs font-bold uppercase tracking-widest disabled:opacity-50 cursor-pointer"
+              >
+                {updatingPassword ? "Updating..." : "Save New Password"}
+              </button>
+            </div>
+          </form>
         </div>
       )}
 

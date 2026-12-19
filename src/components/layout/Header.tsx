@@ -17,7 +17,7 @@ export default function Header() {
   const sheetRef = useRef<HTMLElement | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
 
-  // Catalogs accented prominently; Zeal Control placed at the end as a partner perk
+  // Zeal Control near the end, with accented Catalogs at the very end
   const navItems: {
     href: string;
     label: string;
@@ -25,10 +25,10 @@ export default function Header() {
   }[] = [
     { href: "/solutions", label: t("solutions") },
     { href: "/brands", label: t("brands") },
-    { href: "/catalogs", label: t("catalogs"), accent: true },
     { href: "/projects", label: t("projects") },
     { href: "/partners", label: t("partners") },
     { href: "/zeal-control", label: t("zeal_control") },
+    { href: "/catalogs", label: t("catalogs"), accent: true },
   ];
 
   useEffect(() => {

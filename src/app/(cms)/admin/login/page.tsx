@@ -4,7 +4,7 @@ import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, KeyRound, Mail } from "lucide-react";
+import { ArrowLeft, Eye, EyeOff, KeyRound, Mail } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
 export default function AdminLoginPage() {
@@ -12,6 +12,7 @@ export default function AdminLoginPage() {
   const [mode, setMode] = useState<"password" | "otp">("password");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [otpCode, setOtpCode] = useState("");
   const [otpSent, setOtpSent] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -163,6 +164,7 @@ export default function AdminLoginPage() {
               </label>
               <input
                 id="cms-email"
+                name="email"
                 type="email"
                 required
                 autoComplete="username"
@@ -177,17 +179,38 @@ export default function AdminLoginPage() {
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <label
-                htmlFor="cms-password"
-                className="text-xs font-semibold uppercase tracking-wider text-white/65"
-              >
-                Password
-              </label>
+              <div className="flex items-center justify-between">
+                <label
+                  htmlFor="cms-password"
+                  className="text-xs font-semibold uppercase tracking-wider text-white/65"
+                >
+                  Password
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  className="inline-flex items-center gap-1 text-[11px] text-white/55 hover:text-white cursor-pointer"
+                >
+                  {showPassword ? (
+                    <>
+                      <EyeOff className="w-3.5 h-3.5" />
+                      <span>Hide</span>
+                    </>
+                  ) : (
+                    <>
+                      <Eye className="w-3.5 h-3.5" />
+                      <span>Show</span>
+                    </>
+                  )}
+                </button>
+              </div>
               <input
                 id="cms-password"
-                type="password"
+                name="password"
+                type={showPassword ? "text" : "password"}
                 required
                 autoComplete="current-password"
+                enterKeyHint="done"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 className="min-h-[48px] px-3.5 py-2.5 bg-white/[0.05] border border-white/20 focus:border-white text-white text-base"
