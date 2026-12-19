@@ -7,6 +7,7 @@ import {
   getAdminAllPartners,
   getAdminAllProjects,
   getAdminInquiries,
+  getAdminTeamMembers,
   getAuthenticatedAdmin,
   getSiteSettings,
   type UiTranslationMap,
@@ -64,7 +65,7 @@ export default async function AdminStudioPage() {
     );
   }
 
-  const [projects, partners, catalogs, brands, inquiries, settings] =
+  const [projects, partners, catalogs, brands, inquiries, settings, teamAdmins] =
     await Promise.all([
       getAdminAllProjects(),
       getAdminAllPartners(),
@@ -72,11 +73,13 @@ export default async function AdminStudioPage() {
       getAdminAllBrands(),
       getAdminInquiries(),
       getSiteSettings(),
+      getAdminTeamMembers(),
     ]);
 
   return (
     <AdminStudioClient
       admin={admin}
+      initialTeamAdmins={teamAdmins}
       initialProjects={projects}
       initialPartners={partners}
       initialCatalogs={catalogs}

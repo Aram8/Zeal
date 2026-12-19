@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import type {
+  CmsAdminMember,
   UiTranslationMap,
   UiTranslationsOverrides,
 } from "@/lib/repositories/cms";
@@ -69,6 +70,7 @@ async function triggerRevalidate() {
 
 export default function AdminStudioClient({
   admin,
+  initialTeamAdmins,
   initialProjects,
   initialPartners,
   initialCatalogs,
@@ -79,7 +81,8 @@ export default function AdminStudioClient({
   initialUiTranslations,
   baseDictionaries,
 }: {
-  admin: { user_id: string; email: string; role: string };
+  admin: CmsAdminMember;
+  initialTeamAdmins: CmsAdminMember[];
   initialProjects: CmsProject[];
   initialPartners: CmsPartner[];
   initialCatalogs: CmsCatalog[];
@@ -142,31 +145,57 @@ export default function AdminStudioClient({
   // Brand Editor State
   const [brandLang, setBrandLang] = useState<LangTab>("en");
 
-  // Password Change Modal State
-  const [passwordModalOpen, setPasswordModalOpen] = useState(false);
-  const [newPassword, setNewPassword] = useState("");
-  const [showNewPassword, setShowNewPassword] = useState(false);
-  const [updatingPassword, setUpdatingPassword] = useState(false);
+  // Team & Passwords Modal State (auto-opens on first login if starter password is still active)
+  const [teamAdmins, setTeamAdmins] = useState<CmsAdminMember[]>(
+    initialTeamAdmins.length > 0 ? initialTeamAdmins : [admin]
+  );
+  const [passwordModalOpen, setPasswordModalOpen] = useState(
+    Boolean(admin.must_change_password)
+  );
+  const [passwordDrafts, setPasswordDrafts] = useState<Record<string, string>>(
+    {}
+  );
+  const [visiblePasswords, setVisiblePasswords] = useState<
+    Record<string, boolean>
+  >({});
+  const [updatingAdminId, setUpdatingAdminId] = useState<string | null>(null);
 
-  const handleUpdatePassword = async (e: React.FormEvent) => {
+  const manageableAdmins =
+    admin.role === "super_admin"
+      ? teamAdmins
+      : teamAdmins.filter((m) => m.user_id === admin.user_id);
+
+  const hasPendingPasswordSetup = manageableAdmins.some(
+    (m) => m.must_change_password
+  );
+
+  const handleSetAdminPassword = async (
+    e: React.FormEvent,
+    member: CmsAdminMember
+  ) => {
     e.preventDefault();
-    if (newPassword.trim().length < 8) {
+    const nextPw = (passwordDrafts[member.user_id] ?? "").trim();
+    if (nextPw.length < 8) {
       alert("Password must be at least 8 characters.");
       return;
     }
-    setUpdatingPassword(true);
-    const { error } = await supabase.auth.updateUser({
-      password: newPassword,
+    setUpdatingAdminId(member.user_id);
+    const { error } = await supabase.rpc("web_cms_set_admin_password", {
+      target_user_id: member.user_id,
+      new_password: nextPw,
     });
-    setUpdatingPassword(false);
+    setUpdatingAdminId(null);
     if (error) {
       alert(error.message);
       return;
     }
-    setNewPassword("");
-    setShowNewPassword(false);
-    setPasswordModalOpen(false);
-    notify("Your CMS password has been updated.");
+    setPasswordDrafts((prev) => ({ ...prev, [member.user_id]: "" }));
+    setTeamAdmins((prev) =>
+      prev.map((m) =>
+        m.user_id === member.user_id ? { ...m, must_change_password: false } : m
+      )
+    );
+    notify(`Password updated for ${member.email}.`);
   };
 
   const notify = (msg: string) => {
@@ -592,7 +621,15 @@ export default function AdminStudioClient({
             className="inline-flex items-center gap-1.5 px-3.5 py-2 border border-white/20 text-xs font-semibold uppercase tracking-wider hover:bg-white hover:text-black transition-colors cursor-pointer"
           >
             <KeyRound className="w-3.5 h-3.5" />
-            <span>Password</span>
+            <span>
+              {admin.role === "super_admin" ? "Team & Passwords" : "Password"}
+            </span>
+            {hasPendingPasswordSetup && (
+              <span
+                title="Starter password active — set personal password"
+                className="w-2 h-2 rounded-full bg-amber-400"
+              />
+            )}
           </button>
 
           <form action="/auth/signout" method="post">
@@ -618,105 +655,154 @@ export default function AdminStudioClient({
         </div>
       )}
 
-      {/* Change Password Modal */}
+      {/* Team & Passwords Self-Service Modal */}
       {passwordModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-center justify-center p-4">
-          <form
-            onSubmit={handleUpdatePassword}
-            className="bg-white border border-black w-full max-w-md p-6 md:p-8 space-y-5 shadow-2xl"
-          >
-            <div className="flex items-center justify-between pb-3 border-b border-black/12">
-              <div>
+        <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-white border border-black w-full max-w-xl p-6 md:p-8 space-y-6 shadow-2xl my-auto">
+            <div className="flex items-start justify-between gap-4 pb-4 border-b border-black/12">
+              <div className="space-y-1">
                 <h2 className="text-lg font-extrabold tracking-tight">
-                  Change CMS Password
+                  {admin.role === "super_admin"
+                    ? "CMS Team & Passwords"
+                    : "Set Your CMS Password"}
                 </h2>
-                <p className="text-xs font-mono text-black/55">{admin.email}</p>
+                <p className="text-xs text-black/60 leading-relaxed">
+                  {admin.role === "super_admin"
+                    ? "Set or update your own password and your director's password directly below."
+                    : "Choose a personal password (at least 8 characters) for your CMS account."}
+                </p>
               </div>
               <button
                 type="button"
-                onClick={() => {
-                  setPasswordModalOpen(false);
-                  setNewPassword("");
-                }}
+                onClick={() => setPasswordModalOpen(false)}
                 aria-label="Close password dialog"
-                className="p-2 border border-black/15 hover:bg-black hover:text-white cursor-pointer"
+                className="p-2 border border-black/15 hover:bg-black hover:text-white cursor-pointer shrink-0"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <input
-              type="email"
-              name="username"
-              autoComplete="username"
-              value={admin.email}
-              readOnly
-              className="sr-only"
-              tabIndex={-1}
-              aria-hidden="true"
-            />
+            <div className="space-y-4">
+              {manageableAdmins.map((member) => {
+                const isSelf = member.user_id === admin.user_id;
+                const draft = passwordDrafts[member.user_id] ?? "";
+                const shown = Boolean(visiblePasswords[member.user_id]);
+                const busy = updatingAdminId === member.user_id;
+                const inputId = `pw-${member.user_id}`;
 
-            <div className="flex flex-col gap-1.5">
-              <div className="flex items-center justify-between">
-                <label
-                  htmlFor="new-password"
-                  className="text-xs font-bold uppercase tracking-wider"
-                >
-                  New Password (min 8 chars)
-                </label>
-                <button
-                  type="button"
-                  onClick={() => setShowNewPassword((prev) => !prev)}
-                  className="inline-flex items-center gap-1 text-xs text-black/60 hover:text-black cursor-pointer"
-                >
-                  {showNewPassword ? (
-                    <>
-                      <EyeOff className="w-3.5 h-3.5" />
-                      <span>Hide</span>
-                    </>
-                  ) : (
-                    <>
-                      <Eye className="w-3.5 h-3.5" />
-                      <span>Show</span>
-                    </>
-                  )}
-                </button>
-              </div>
-              <input
-                id="new-password"
-                name="new-password"
-                type={showNewPassword ? "text" : "password"}
-                required
-                minLength={8}
-                autoComplete="new-password"
-                enterKeyHint="done"
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                placeholder="Enter a strong password..."
-                className="h-11 px-3.5 border border-black/25 text-sm"
-              />
+                return (
+                  <form
+                    key={member.user_id}
+                    onSubmit={(e) => handleSetAdminPassword(e, member)}
+                    className="p-4 border border-black/15 bg-[#f7f7f6] space-y-3"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <span className="font-mono text-xs font-bold">
+                          {member.email}
+                        </span>
+                        <span className="px-2 py-0.5 bg-black text-white text-[10px] font-bold uppercase tracking-wider">
+                          {isSelf
+                            ? "You"
+                            : member.email === "armen@zealav.com"
+                            ? "Director"
+                            : member.role}
+                        </span>
+                      </div>
+                      <span
+                        className={`px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
+                          member.must_change_password
+                            ? "bg-amber-300 text-black"
+                            : "bg-emerald-600 text-white"
+                        }`}
+                      >
+                        {member.must_change_password
+                          ? "Starter Password — Set New"
+                          : "Personal Password Set"}
+                      </span>
+                    </div>
+
+                    <input
+                      type="email"
+                      name="username"
+                      autoComplete="username"
+                      value={member.email}
+                      readOnly
+                      className="sr-only"
+                      tabIndex={-1}
+                      aria-hidden="true"
+                    />
+
+                    <div className="flex flex-col sm:flex-row gap-2.5">
+                      <div className="relative flex-grow">
+                        <label htmlFor={inputId} className="sr-only">
+                          New password for {member.email}
+                        </label>
+                        <input
+                          id={inputId}
+                          name="new-password"
+                          type={shown ? "text" : "password"}
+                          required
+                          minLength={8}
+                          autoComplete="new-password"
+                          enterKeyHint="done"
+                          value={draft}
+                          onChange={(e) =>
+                            setPasswordDrafts((prev) => ({
+                              ...prev,
+                              [member.user_id]: e.target.value,
+                            }))
+                          }
+                          placeholder={`New password for ${member.email} (min 8 chars)`}
+                          className="w-full h-11 pl-3.5 pr-16 bg-white border border-black/25 text-sm"
+                        />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setVisiblePasswords((prev) => ({
+                              ...prev,
+                              [member.user_id]: !shown,
+                            }))
+                          }
+                          className="absolute right-3 top-1/2 -translate-y-1/2 inline-flex items-center gap-1 text-[11px] font-semibold text-black/55 hover:text-black cursor-pointer"
+                        >
+                          {shown ? (
+                            <>
+                              <EyeOff className="w-3.5 h-3.5" />
+                              <span>Hide</span>
+                            </>
+                          ) : (
+                            <>
+                              <Eye className="w-3.5 h-3.5" />
+                              <span>Show</span>
+                            </>
+                          )}
+                        </button>
+                      </div>
+
+                      <button
+                        type="submit"
+                        disabled={busy}
+                        className="h-11 px-5 bg-black text-white text-xs font-bold uppercase tracking-widest hover:bg-black/85 disabled:opacity-50 shrink-0 cursor-pointer"
+                      >
+                        {busy ? "Saving..." : "Set Password"}
+                      </button>
+                    </div>
+                  </form>
+                );
+              })}
             </div>
 
-            <div className="flex items-center justify-end gap-3 pt-2">
+            <div className="flex items-center justify-end pt-2 border-t border-black/10">
               <button
                 type="button"
-                onClick={() => {
-                  setPasswordModalOpen(false);
-                  setNewPassword("");
-                }}
-                className="px-4 py-2.5 border border-black/20 text-xs font-bold uppercase tracking-wider cursor-pointer"
+                onClick={() => setPasswordModalOpen(false)}
+                className="px-5 py-2.5 border border-black/25 text-xs font-bold uppercase tracking-wider hover:bg-black hover:text-white transition-colors cursor-pointer"
               >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={updatingPassword}
-                className="px-5 py-2.5 bg-black text-white text-xs font-bold uppercase tracking-widest disabled:opacity-50 cursor-pointer"
-              >
-                {updatingPassword ? "Updating..." : "Save New Password"}
+                Done
               </button>
             </div>
-          </form>
+          </div>
         </div>
       )}
 

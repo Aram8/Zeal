@@ -247,7 +247,15 @@ export async function getSiteSettings() {
 // Admin Authenticated Server Helpers (Bypass cache, enforce RBAC)
 // ============================================================================
 
-export async function getAuthenticatedAdmin() {
+export type CmsAdminMember = {
+  user_id: string;
+  email: string;
+  role: string;
+  must_change_password: boolean;
+  created_at?: string;
+};
+
+export async function getAuthenticatedAdmin(): Promise<CmsAdminMember | null> {
   const supabase = await createServerClient();
   const { data: claimsData } = await supabase.auth.getClaims();
   const userId = claimsData?.claims?.sub;
@@ -255,12 +263,18 @@ export async function getAuthenticatedAdmin() {
 
   const { data: adminRow } = await supabase
     .from("web_cms_admins")
-    .select("user_id, email, role")
+    .select("user_id, email, role, must_change_password")
     .eq("user_id", userId)
     .maybeSingle();
 
   if (!adminRow) return null;
-  return adminRow as { user_id: string; email: string; role: string };
+  return adminRow as CmsAdminMember;
+}
+
+export async function getAdminTeamMembers(): Promise<CmsAdminMember[]> {
+  const supabase = await createServerClient();
+  const { data } = await supabase.rpc("web_cms_list_admins");
+  return (data ?? []) as CmsAdminMember[];
 }
 
 export async function getAdminAllProjects(): Promise<CmsProject[]> {
