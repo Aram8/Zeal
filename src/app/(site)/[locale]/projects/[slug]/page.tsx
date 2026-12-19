@@ -7,7 +7,7 @@ import { Link, routing } from "@/i18n/routing";
 import { AcousticDivider, FadeIn } from "@/components/motion/AcousticPrimitives";
 import ProjectGalleryCarousel from "@/components/sections/ProjectGalleryCarousel";
 import { getProjectBySlug, getPublishedProjects } from "@/lib/repositories/cms";
-import { tText } from "@/lib/types/cms";
+import { safeExternalUrl, tText } from "@/lib/types/cms";
 
 export async function generateStaticParams() {
   const projects = await getPublishedProjects();
@@ -137,11 +137,12 @@ export default async function ProjectDetailPage({
                 <div className="flex flex-wrap gap-3">
                   {project.partner_links
                     .filter((p) => p.name)
-                    .map((partner) =>
-                      partner.url ? (
+                    .map((partner) => {
+                      const href = safeExternalUrl(partner.url);
+                      return href ? (
                         <a
                           key={partner.name}
-                          href={partner.url}
+                          href={href}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-black/20 text-xs font-bold hover:bg-black hover:text-white transition-colors"
@@ -156,8 +157,8 @@ export default async function ProjectDetailPage({
                         >
                           {partner.name}
                         </span>
-                      )
-                    )}
+                      );
+                    })}
                 </div>
               </div>
             )}

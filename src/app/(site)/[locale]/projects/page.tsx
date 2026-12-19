@@ -3,7 +3,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import HarmonicWaveCanvas from "@/components/motion/HarmonicWaveCanvas";
 import { FadeIn } from "@/components/motion/AcousticPrimitives";
 import ProjectsFilterGrid from "@/components/sections/ProjectsFilterGrid";
-import { getPublishedProjects } from "@/lib/repositories/cms";
+import { getPublishedProjects, getSiteSettings } from "@/lib/repositories/cms";
 
 export const metadata: Metadata = {
   title: "Projects & Case Studies",
@@ -17,9 +17,10 @@ export default async function ProjectsPage({
   const { locale } = await params;
   setRequestLocale(locale);
 
-  const [t, projects] = await Promise.all([
+  const [t, projects, settings] = await Promise.all([
     getTranslations("Projects"),
     getPublishedProjects(),
+    getSiteSettings(),
   ]);
 
   return (
@@ -45,7 +46,10 @@ export default async function ProjectsPage({
 
       <section className="py-16 md:py-24 px-6 md:px-10">
         <div className="max-w-7xl mx-auto">
-          <ProjectsFilterGrid projects={projects} />
+          <ProjectsFilterGrid
+            projects={projects}
+            filterCountries={settings.general.project_countries}
+          />
         </div>
       </section>
     </div>

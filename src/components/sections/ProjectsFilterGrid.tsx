@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import Image from "next/image";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, Globe } from "lucide-react";
 import { Link } from "@/i18n/routing";
 import {
   PROJECT_CATEGORIES,
@@ -12,15 +12,78 @@ import {
   type ProjectCategory,
 } from "@/lib/types/cms";
 
+function normalizeCountry(value: string | undefined | null): string {
+  return (value ?? "").trim().toLowerCase();
+}
+
 export default function ProjectsFilterGrid({
   projects,
+  filterCountries,
 }: {
   projects: CmsProject[];
+  filterCountries?: string[];
 }) {
   const locale = useLocale();
   const tCat = useTranslations("Categories");
   const tProj = useTranslations("Projects");
+  const tCountries = useTranslations("Countries");
+
+  const [selectedCountry, setSelectedCountry] = useState<string>("all");
   const [selectedCategory, setSelectedCategory] = useState<"all" | ProjectCategory>("all");
+
+  // Use the explicit CMS-configured country filter list; fall back to populated project countries only if unconfigured
+  const availableCountries = useMemo(() => {
+    if (Array.isArray(filterCountries) && filterCountries.length > 0) {
+      const seen = new Set<string>();
+      const clean: string[] = [];
+      for (const c of filterCountries) {
+        const trimmed = c.trim();
+        const key = trimmed.toLowerCase();
+        if (trimmed && !seen.has(key)) {
+          seen.add(key);
+          clean.push(trimmed);
+        }
+      }
+      return clean;
+    }
+
+    const fromProjects: string[] = [];
+    const seen = new Set<string>();
+    for (const p of projects) {
+      const trimmed = (p.country ?? "").trim();
+      const key = trimmed.toLowerCase();
+      if (trimmed && !seen.has(key)) {
+        seen.add(key);
+        fromProjects.push(trimmed);
+      }
+    }
+    return fromProjects;
+  }, [filterCountries, projects]);
+
+  // Support shareable ?country=Cyprus links without opting out of static SSG
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const countryParam = params.get("country");
+    if (!countryParam) return;
+    const match = availableCountries.find(
+      (c) => normalizeCountry(c) === normalizeCountry(countryParam)
+    );
+    if (match) {
+      setSelectedCountry(match);
+    }
+  }, [availableCountries]);
+
+  const formatCountryLabel = (country: string) => {
+    const trimmed = country.trim();
+    if (!trimmed) return "";
+    return tCountries.has(trimmed) ? tCountries(trimmed) : trimmed;
+  };
+
+  const countryFilteredProjects = useMemo(() => {
+    if (selectedCountry === "all") return projects;
+    const target = normalizeCountry(selectedCountry);
+    return projects.filter((p) => normalizeCountry(p.country) === target);
+  }, [projects, selectedCountry]);
 
   // Always surface Conference & Private Residences alongside populated categories
   const activeCategories = PROJECT_CATEGORIES.filter(
@@ -32,49 +95,107 @@ export default function ProjectsFilterGrid({
 
   const filtered =
     selectedCategory === "all"
-      ? projects
-      : projects.filter((p) => p.category === selectedCategory);
+      ? countryFilteredProjects
+      : countryFilteredProjects.filter((p) => p.category === selectedCategory);
 
   return (
     <div className="space-y-10">
-      <search>
-        <div
-          role="group"
-          aria-label="Filter projects by space category"
-          className="flex flex-wrap gap-2.5"
-        >
-          <button
-            type="button"
-            onClick={() => setSelectedCategory("all")}
-            aria-pressed={selectedCategory === "all"}
-            className={`px-4 py-2.5 rounded-full text-xs font-bold uppercase tracking-wider border transition-all cursor-pointer ${
-              selectedCategory === "all"
-                ? "bg-black text-white border-black shadow-md"
-                : "bg-white text-black/65 border-black/15 hover:border-black hover:text-black"
-            }`}
-          >
-            {tCat("all")} ({projects.length})
-          </button>
-
-          {activeCategories.map((cat) => {
-            const count = projects.filter((p) => p.category === cat).length;
-            const active = selectedCategory === cat;
-            return (
+      <search className="space-y-4">
+        {availableCountries.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-[0.18em] text-black/50 mr-1">
+              <Globe className="w-3.5 h-3.5" />
+              <span>{tProj("filter_country")}:</span>
+            </span>
+            <div
+              role="group"
+              aria-label="Filter projects by country"
+              className="flex flex-wrap gap-2"
+            >
               <button
-                key={cat}
                 type="button"
-                onClick={() => setSelectedCategory(cat)}
-                aria-pressed={active}
-                className={`px-4 py-2.5 rounded-full text-xs font-bold uppercase tracking-wider border transition-all cursor-pointer ${
-                  active
-                    ? "bg-black text-white border-black shadow-md"
-                    : "bg-white text-black/65 border-black/15 hover:border-black hover:text-black"
+                onClick={() => setSelectedCountry("all")}
+                aria-pressed={selectedCountry === "all"}
+                className={`px-4 py-2 rounded-full text-xs font-bold uppercase tracking-wider border transition-all cursor-pointer ${
+                  selectedCountry === "all"
+                    ? "bg-[#0a0a0a] text-[#e8d3b0] border-[#0a0a0a] shadow-sm"
+                    : "bg-[#f7f7f6] text-black/70 border-black/15 hover:border-black hover:text-black"
                 }`}
               >
-                {tCat(cat)} {count > 0 ? `(${count})` : ""}
+                {tProj("all_countries")} ({projects.length})
               </button>
-            );
-          })}
+
+              {availableCountries.map((country) => {
+                const count = projects.filter(
+                  (p) => normalizeCountry(p.country) === normalizeCountry(country)
+                ).length;
+                const active =
+                  normalizeCountry(selectedCountry) === normalizeCountry(country);
+
+                return (
+                  <button
+                    key={country}
+                    type="button"
+                    onClick={() => setSelectedCountry(country)}
+                    aria-pressed={active}
+                    className={`px-4 py-2 rounded-full text-xs font-bold uppercase tracking-wider border transition-all cursor-pointer ${
+                      active
+                        ? "bg-[#0a0a0a] text-[#e8d3b0] border-[#0a0a0a] shadow-sm"
+                        : "bg-[#f7f7f6] text-black/70 border-black/15 hover:border-black hover:text-black"
+                    }`}
+                  >
+                    {formatCountryLabel(country)} {count > 0 ? `(${count})` : ""}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        <div className="flex flex-wrap items-center gap-2.5">
+          <span className="text-[11px] font-mono uppercase tracking-[0.18em] text-black/50 mr-1">
+            {tProj("filter_space")}:
+          </span>
+          <div
+            role="group"
+            aria-label="Filter projects by space category"
+            className="flex flex-wrap gap-2"
+          >
+            <button
+              type="button"
+              onClick={() => setSelectedCategory("all")}
+              aria-pressed={selectedCategory === "all"}
+              className={`px-4 py-2.5 rounded-full text-xs font-bold uppercase tracking-wider border transition-all cursor-pointer ${
+                selectedCategory === "all"
+                  ? "bg-black text-white border-black shadow-md"
+                  : "bg-white text-black/65 border-black/15 hover:border-black hover:text-black"
+              }`}
+            >
+              {tCat("all")} ({countryFilteredProjects.length})
+            </button>
+
+            {activeCategories.map((cat) => {
+              const count = countryFilteredProjects.filter(
+                (p) => p.category === cat
+              ).length;
+              const active = selectedCategory === cat;
+              return (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setSelectedCategory(cat)}
+                  aria-pressed={active}
+                  className={`px-4 py-2.5 rounded-full text-xs font-bold uppercase tracking-wider border transition-all cursor-pointer ${
+                    active
+                      ? "bg-black text-white border-black shadow-md"
+                      : "bg-white text-black/65 border-black/15 hover:border-black hover:text-black"
+                  }`}
+                >
+                  {tCat(cat)} {count > 0 ? `(${count})` : ""}
+                </button>
+              );
+            })}
+          </div>
         </div>
       </search>
 
@@ -126,8 +247,8 @@ export default function ProjectsFilterGrid({
                     {project.country && (
                       <span className="px-3 py-1 rounded-full bg-white/90 text-black text-[10px] font-semibold uppercase tracking-widest">
                         {project.city
-                          ? `${project.city}, ${project.country}`
-                          : project.country}
+                          ? `${project.city}, ${formatCountryLabel(project.country)}`
+                          : formatCountryLabel(project.country)}
                       </span>
                     )}
                   </div>

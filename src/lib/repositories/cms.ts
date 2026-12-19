@@ -18,6 +18,7 @@ const DEFAULT_GENERAL_SETTINGS: GeneralSettings = {
   hq_address:
     "Limassol Centre Block B, Office 405, 2 Riga Fereou Street, Limassol 3095, Cyprus",
   regions: ["Cyprus", "Armenia", "Georgia", "Kazakhstan", "Uzbekistan"],
+  project_countries: ["Armenia", "Cyprus"],
   stats: {
     venues_delivered: "25+",
     countries: "5+",
@@ -109,8 +110,8 @@ const fetchProjectsIsr = unstable_cache(
       .order("sort_order", { ascending: true })
       .order("created_at", { ascending: false });
 
-    if (error || !data) return [];
-    return data as CmsProject[];
+    if (error) throw new Error(error.message);
+    return (data ?? []) as CmsProject[];
   },
   ["cms-published-projects-v2"],
   { tags: ["cms-projects"], revalidate: 600 }
@@ -124,8 +125,8 @@ const fetchBrandsIsr = unstable_cache(
       .select("*")
       .order("sort_order", { ascending: true });
 
-    if (error || !data) return [];
-    return data as CmsBrand[];
+    if (error) throw new Error(error.message);
+    return (data ?? []) as CmsBrand[];
   },
   ["cms-brands-list-v2"],
   { tags: ["cms-brands"], revalidate: 600 }
@@ -141,8 +142,8 @@ const fetchPartnersIsr = unstable_cache(
       .order("country", { ascending: true })
       .order("sort_order", { ascending: true });
 
-    if (error || !data) return [];
-    return data as CmsPartner[];
+    if (error) throw new Error(error.message);
+    return (data ?? []) as CmsPartner[];
   },
   ["cms-active-partners-v2"],
   { tags: ["cms-partners"], revalidate: 600 }
@@ -157,8 +158,8 @@ const fetchCatalogsIsr = unstable_cache(
       .eq("is_active", true)
       .order("sort_order", { ascending: true });
 
-    if (error || !data) return [];
-    return data as CmsCatalog[];
+    if (error) throw new Error(error.message);
+    return (data ?? []) as CmsCatalog[];
   },
   ["cms-active-catalogs-v2"],
   { tags: ["cms-catalogs"], revalidate: 600 }

@@ -126,9 +126,21 @@
     "eyebrow": "Portfolio & Case Studies",
     "title": "Engineered Spaces.",
     "subtitle": "Explore how Zeal AV integrates invisible acoustics and turnkey systems across hospitality, private spaces, retail, and multi-purpose venues.",
-    "empty_category": "New installations in this category are currently being commissioned—contact us for a private reference preview.",
+    "filter_country": "Country",
+    "filter_space": "Space",
+    "all_countries": "All Countries",
+    "empty_category": "New installations in this selection are currently being commissioned—contact us for a private reference preview.",
     "similar_cta_title": "Planning a Similar Space?",
     "similar_cta_desc": "Request a tailored acoustic and system architecture proposal for your project."
+  },
+  "Countries": {
+    "Armenia": "Armenia",
+    "Cyprus": "Cyprus",
+    "Georgia": "Georgia",
+    "Kazakhstan": "Kazakhstan",
+    "Uzbekistan": "Uzbekistan",
+    "Greece": "Greece",
+    "UAE": "UAE"
   },
   "Partners": {
     "eyebrow": "Channel Partners · System Integrators · Architects",

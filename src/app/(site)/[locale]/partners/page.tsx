@@ -6,6 +6,7 @@ import { Link } from "@/i18n/routing";
 import HarmonicWaveCanvas from "@/components/motion/HarmonicWaveCanvas";
 import { AcousticDivider, FadeIn } from "@/components/motion/AcousticPrimitives";
 import { getActivePartners, getSiteSettings } from "@/lib/repositories/cms";
+import { safeExternalUrl } from "@/lib/types/cms";
 
 export const metadata: Metadata = {
   title: "Partners, Dealers & Architects",
@@ -143,10 +144,11 @@ export default async function PartnersPage({
                           </div>
                         );
 
-                        return partner.website_url ? (
+                        const safeHref = safeExternalUrl(partner.website_url);
+                        return safeHref ? (
                           <a
                             key={partner.id}
-                            href={partner.website_url}
+                            href={safeHref}
                             target="_blank"
                             rel="noopener noreferrer"
                             aria-label={partner.name}

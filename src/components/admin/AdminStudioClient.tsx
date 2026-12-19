@@ -16,6 +16,7 @@ import {
   BookOpen,
   Eye,
   EyeOff,
+  Globe,
   Inbox,
   KeyRound,
   Languages,
@@ -113,6 +114,9 @@ export default function AdminStudioClient({
 
   // Project Editor Drawer State
   const [projectFilter, setProjectFilter] = useState<"all" | "published" | "draft">("all");
+  const [adminCountryFilter, setAdminCountryFilter] = useState<string>("all");
+  const [newFilterCountry, setNewFilterCountry] = useState("");
+  const [savingCountries, setSavingCountries] = useState(false);
   const [editingProject, setEditingProject] = useState<Partial<CmsProject> | null>(null);
   const [projLang, setProjLang] = useState<LangTab>("en");
   const [modelsInput, setModelsInput] = useState("");
@@ -576,10 +580,92 @@ export default function AdminStudioClient({
     notify("Lead updated.");
   };
 
-  const filteredProjects =
-    projectFilter === "all"
-      ? projects
-      : projects.filter((p) => p.status === projectFilter);
+  const activeFilterCountries =
+    general.project_countries && general.project_countries.length > 0
+      ? general.project_countries
+      : ["Armenia", "Cyprus"];
+
+  const suggestedFilterCountries = [
+    "Cyprus",
+    "Armenia",
+    "Georgia",
+    "Kazakhstan",
+    "Uzbekistan",
+    ...general.regions,
+  ].filter(
+    (candidate, idx, arr) =>
+      arr.findIndex((x) => x.toLowerCase() === candidate.toLowerCase()) ===
+        idx &&
+      !activeFilterCountries.some(
+        (active) => active.toLowerCase() === candidate.toLowerCase()
+      )
+  );
+
+  const persistProjectFilterCountries = async (nextCountries: string[]) => {
+    setSavingCountries(true);
+    const updatedGeneral: GeneralSettings = {
+      ...general,
+      project_countries: nextCountries,
+    };
+    const { error } = await supabase
+      .from("web_cms_settings")
+      .upsert({ key: "general", value_json: updatedGeneral });
+    setSavingCountries(false);
+    if (error) {
+      alert(error.message);
+      return;
+    }
+    setGeneral(updatedGeneral);
+    await triggerRevalidate();
+    notify("Projects country filter updated on live website.");
+  };
+
+  const addFilterCountry = async (countryRaw: string) => {
+    const trimmed = countryRaw.trim();
+    if (!trimmed) return;
+    if (
+      activeFilterCountries.some(
+        (c) => c.trim().toLowerCase() === trimmed.toLowerCase()
+      )
+    ) {
+      setNewFilterCountry("");
+      return;
+    }
+    await persistProjectFilterCountries([...activeFilterCountries, trimmed]);
+    setNewFilterCountry("");
+  };
+
+  const removeFilterCountry = async (countryToRemove: string) => {
+    const next = activeFilterCountries.filter(
+      (c) => c.trim().toLowerCase() !== countryToRemove.trim().toLowerCase()
+    );
+    await persistProjectFilterCountries(next);
+    if (
+      adminCountryFilter.toLowerCase() === countryToRemove.trim().toLowerCase()
+    ) {
+      setAdminCountryFilter("all");
+    }
+  };
+
+  const countryDropdownSuggestions = Array.from(
+    new Set([
+      ...activeFilterCountries,
+      ...general.regions,
+      ...projects.map((p) => (p.country ?? "").trim()).filter(Boolean),
+    ])
+  );
+
+  const filteredProjects = projects.filter((p) => {
+    if (projectFilter !== "all" && p.status !== projectFilter) return false;
+    if (
+      adminCountryFilter !== "all" &&
+      (p.country ?? "").trim().toLowerCase() !==
+        adminCountryFilter.trim().toLowerCase()
+    ) {
+      return false;
+    }
+    return true;
+  });
 
   const newInquiriesCount = inquiries.filter((i) => i.status === "new").length;
 
@@ -875,6 +961,127 @@ export default function AdminStudioClient({
             ==================================================================== */}
         {tab === "projects" && (
           <div className="space-y-6">
+            {/* Website Country Filter Manager */}
+            <div className="bg-white border border-black/15 p-5 space-y-4">
+              <div className="flex flex-wrap items-start justify-between gap-4">
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2">
+                    <Globe className="w-4 h-4" />
+                    <h2 className="text-xs font-extrabold uppercase tracking-widest">
+                      Website Country Filter (Shown on /projects)
+                    </h2>
+                  </div>
+                  <p className="text-xs text-black/60">
+                    Only countries listed below appear in the public Projects country filter. Add a country whenever you are ready to showcase installations there, or click a country pill to filter below.
+                  </p>
+                </div>
+
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    void addFilterCountry(newFilterCountry);
+                  }}
+                  className="flex items-center gap-2"
+                >
+                  <input
+                    type="text"
+                    value={newFilterCountry}
+                    onChange={(e) => setNewFilterCountry(e.target.value)}
+                    placeholder="Add country (e.g. Uzbekistan)"
+                    className="h-9 px-3 border border-black/25 text-xs w-52"
+                  />
+                  <button
+                    type="submit"
+                    disabled={savingCountries || !newFilterCountry.trim()}
+                    className="h-9 px-3.5 bg-black text-white text-xs font-bold uppercase tracking-wider disabled:opacity-45 cursor-pointer"
+                  >
+                    + Add to Filter
+                  </button>
+                </form>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setAdminCountryFilter("all")}
+                  className={`px-3 py-1.5 text-xs font-bold uppercase tracking-wider border cursor-pointer ${
+                    adminCountryFilter === "all"
+                      ? "bg-black text-[#e8d3b0] border-black"
+                      : "bg-[#f7f7f6] text-black/70 border-black/15 hover:border-black"
+                  }`}
+                >
+                  All Admin Countries ({projects.length})
+                </button>
+
+                {activeFilterCountries.map((country) => {
+                  const pubCount = projects.filter(
+                    (p) =>
+                      p.status === "published" &&
+                      (p.country ?? "").trim().toLowerCase() ===
+                        country.trim().toLowerCase()
+                  ).length;
+                  const active =
+                    adminCountryFilter.toLowerCase() ===
+                    country.trim().toLowerCase();
+
+                  return (
+                    <div
+                      key={country}
+                      className={`inline-flex items-center border text-xs font-bold uppercase tracking-wider ${
+                        active
+                          ? "bg-black text-[#e8d3b0] border-black"
+                          : "bg-white text-black border-black/25"
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setAdminCountryFilter(active ? "all" : country)
+                        }
+                        title="Filter admin project cards by this country"
+                        className="px-3 py-1.5 cursor-pointer"
+                      >
+                        {country} ({pubCount} live)
+                      </button>
+                      <button
+                        type="button"
+                        disabled={savingCountries}
+                        onClick={() => void removeFilterCountry(country)}
+                        title={`Hide ${country} from public filter`}
+                        aria-label={`Remove ${country} from public filter`}
+                        className={`px-2 py-1.5 border-l cursor-pointer ${
+                          active
+                            ? "border-white/20 hover:bg-white/15"
+                            : "border-black/15 text-black/50 hover:text-red-600 hover:bg-red-50"
+                        }`}
+                      >
+                        ×
+                      </button>
+                    </div>
+                  );
+                })}
+
+                {suggestedFilterCountries.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-1.5 pl-2 border-l border-black/15">
+                    <span className="text-[10px] font-mono uppercase tracking-wider text-black/45">
+                      Quick add:
+                    </span>
+                    {suggestedFilterCountries.map((country) => (
+                      <button
+                        key={country}
+                        type="button"
+                        disabled={savingCountries}
+                        onClick={() => void addFilterCountry(country)}
+                        className="px-2.5 py-1 border border-dashed border-black/25 text-[11px] font-semibold text-black/65 hover:border-black hover:text-black cursor-pointer"
+                      >
+                        + {country}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div className="flex items-center gap-2">
                 {(["all", "published", "draft"] as const).map((f) => (
@@ -972,7 +1179,11 @@ export default function AdminStudioClient({
                         {proj.summary_i18n.en || proj.description_i18n.en || "—"}
                       </p>
                       <div className="flex items-center gap-1.5 pt-1 text-[10px] font-mono text-black/50">
-                        <span>EN {proj.title_i18n.en ? "✓" : "·"}</span>
+                        <span className="font-bold text-black/75">
+                          {proj.country || "Armenia"}
+                          {proj.city ? ` (${proj.city})` : ""}
+                        </span>
+                        <span>· EN {proj.title_i18n.en ? "✓" : "·"}</span>
                         <span>RU {proj.title_i18n.ru ? "✓" : "·"}</span>
                         <span>HY {proj.title_i18n.hy ? "✓" : "·"}</span>
                         <span>· {proj.images.length} photos</span>
@@ -1083,6 +1294,7 @@ export default function AdminStudioClient({
                   </label>
                   <input
                     type="text"
+                    list="cms-project-countries"
                     value={editingProject.country || ""}
                     onChange={(e) =>
                       setEditingProject({
@@ -1090,8 +1302,14 @@ export default function AdminStudioClient({
                         country: e.target.value,
                       })
                     }
+                    placeholder="e.g. Cyprus, Armenia, Uzbekistan"
                     className="h-10 px-3 border border-black/25 text-sm"
                   />
+                  <datalist id="cms-project-countries">
+                    {countryDropdownSuggestions.map((c) => (
+                      <option key={c} value={c} />
+                    ))}
+                  </datalist>
                 </div>
 
                 <div className="flex flex-col gap-1">

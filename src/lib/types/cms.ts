@@ -117,6 +117,7 @@ export type GeneralSettings = {
   whatsapp: string;
   hq_address: string;
   regions: string[];
+  project_countries?: string[];
   stats: {
     venues_delivered: string;
     countries: string;
@@ -186,4 +187,22 @@ export function tList(
   if (Array.isArray(direct) && direct.length > 0) return direct;
   if (Array.isArray(field.en) && field.en.length > 0) return field.en;
   return [];
+}
+
+/**
+ * Allows only safe http/https external URLs to prevent javascript:/data: XSS.
+ */
+export function safeExternalUrl(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+      return parsed.toString();
+    }
+    return null;
+  } catch {
+    return null;
+  }
 }
