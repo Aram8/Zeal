@@ -1,0 +1,167 @@
+@import "tailwindcss";
+
+:root {
+  --background: #ffffff;
+  --foreground: #0a0a0a;
+  --surface: #f7f7f6;
+  --obsidian: #0a0a0a;
+  --obsidian-elevated: #121212;
+  --warm-rail: #e8d3b0;
+  --hairline: rgba(10, 10, 10, 0.11);
+  --hairline-dark: rgba(255, 255, 255, 0.14);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans), -apple-system, BlinkMacSystemFont, "Segoe UI",
+    sans-serif;
+  overflow-x: hidden;
+  text-rendering: optimizeLegibility;
+}
+
+/* Accessible focus ring across light and obsidian surfaces */
+:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+
+/* Form UX: only style invalid inputs after user interaction (Modern Web Guidance) */
+input:user-invalid,
+textarea:user-invalid,
+select:user-invalid {
+  border-color: #dc2626;
+}
+
+/* Visually hidden helper for screen readers & honeypots */
+.visually-hidden {
+  position: absolute;
+  clip-path: inset(50%);
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  white-space: nowrap;
+}
+
+/* ============================================================================
+   Top-Layer Native <dialog> Mobile Navigation Drawer (Modern Web Guidance)
+   ============================================================================ */
+.ZealDrawer {
+  --drawer-width: min(23rem, 86dvw, 100dvw - 24px);
+  --drawer-backdrop: 0;
+  inset: 0;
+  width: auto;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  overflow: visible;
+}
+
+.ZealDrawer::backdrop {
+  background: #0a0a0a;
+  opacity: calc(var(--drawer-backdrop) * 0.58);
+  backdrop-filter: blur(4px);
+}
+
+.ZealDrawer-scroller {
+  position: relative;
+  display: grid;
+  grid-template-columns: 100% var(--drawer-width);
+  overflow-x: scroll;
+  overscroll-behavior: none;
+  scrollbar-width: none;
+  scroll-snap-type: x mandatory;
+}
+
+.ZealDrawer-scroller::-webkit-scrollbar {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ZealDrawer-scroller {
+    scroll-behavior: smooth;
+  }
+}
+
+.ZealDrawer-spacer {
+  scroll-snap-align: start;
+  scroll-initial-target: nearest;
+}
+
+.ZealDrawer-sheet {
+  display: flex;
+  flex-direction: column;
+  height: 100svh;
+  background: #0a0a0a;
+  color: #ffffff;
+  overflow-y: auto;
+  scroll-snap-align: end;
+  scrollbar-width: none;
+  border-left: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+@supports (animation-timeline: scroll()) {
+  .ZealDrawer {
+    timeline-scope: --zeal-drawer-fade;
+    animation: zeal-fade-drawer-backdrop linear both;
+    animation-timeline: --zeal-drawer-fade;
+  }
+
+  .ZealDrawer-scroller {
+    scroll-timeline: --zeal-drawer-fade x;
+  }
+
+  @property --drawer-backdrop {
+    syntax: "<number>";
+    inherits: true;
+    initial-value: 0;
+  }
+
+  @keyframes zeal-fade-drawer-backdrop {
+    0% {
+      --drawer-backdrop: 0;
+    }
+    100% {
+      --drawer-backdrop: 1;
+    }
+  }
+}
+
+/* Subtle architectural grid texture */
+.bg-architectural-grid {
+  background-size: 48px 48px;
+  background-image:
+    linear-gradient(to right, rgba(10, 10, 10, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(10, 10, 10, 0.035) 1px, transparent 1px);
+}
+
+.bg-architectural-grid-dark {
+  background-size: 48px 48px;
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+}
