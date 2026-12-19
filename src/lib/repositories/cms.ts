@@ -164,19 +164,28 @@ const fetchCatalogsIsr = unstable_cache(
   { tags: ["cms-catalogs"], revalidate: 600 }
 );
 
+export type UiTranslationMap = Record<string, Record<string, string>>;
+export type UiTranslationsOverrides = {
+  en?: UiTranslationMap;
+  ru?: UiTranslationMap;
+  hy?: UiTranslationMap;
+};
+
 const fetchSettingsIsr = unstable_cache(
   async (): Promise<{
     general: GeneralSettings;
     zealControl: ZealControlSettings;
+    uiTranslations: UiTranslationsOverrides;
   }> => {
     const supabase = createPublicClient();
     const { data } = await supabase
       .from("web_cms_settings")
       .select("key, value_json")
-      .in("key", ["general", "zeal_control"]);
+      .in("key", ["general", "zeal_control", "ui_translations"]);
 
     let general = DEFAULT_GENERAL_SETTINGS;
     let zealControl = DEFAULT_ZEAL_CONTROL_SETTINGS;
+    let uiTranslations: UiTranslationsOverrides = {};
 
     for (const row of data ?? []) {
       if (row.key === "general" && row.value_json) {
@@ -191,11 +200,14 @@ const fetchSettingsIsr = unstable_cache(
           ...(row.value_json as Partial<ZealControlSettings>),
         };
       }
+      if (row.key === "ui_translations" && row.value_json) {
+        uiTranslations = row.value_json as UiTranslationsOverrides;
+      }
     }
 
-    return { general, zealControl };
+    return { general, zealControl, uiTranslations };
   },
-  ["cms-site-settings-v2"],
+  ["cms-site-settings-v3"],
   { tags: ["cms-settings"], revalidate: 600 }
 );
 

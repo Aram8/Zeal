@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import Image from "next/image";
-import { Menu, X } from "lucide-react";
+import { BookOpen, Menu, X } from "lucide-react";
 import { Link, usePathname } from "@/i18n/routing";
 import LanguageSwitcher from "./LanguageSwitcher";
 
@@ -17,13 +17,18 @@ export default function Header() {
   const sheetRef = useRef<HTMLElement | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
 
-  // Clean 5-link luxury header (Catalogs & About live cleanly in Footer/Brands)
-  const navItems = [
+  // Catalogs accented prominently; Zeal Control placed at the end as a partner perk
+  const navItems: {
+    href: string;
+    label: string;
+    accent?: boolean;
+  }[] = [
     { href: "/solutions", label: t("solutions") },
-    { href: "/zeal-control", label: t("zeal_control") },
     { href: "/brands", label: t("brands") },
+    { href: "/catalogs", label: t("catalogs"), accent: true },
     { href: "/projects", label: t("projects") },
     { href: "/partners", label: t("partners") },
+    { href: "/zeal-control", label: t("zeal_control") },
   ];
 
   useEffect(() => {
@@ -124,10 +129,27 @@ export default function Header() {
 
           <nav
             aria-label="Primary"
-            className="hidden lg:flex items-center gap-9 text-[13px] font-medium tracking-wide"
+            className="hidden lg:flex items-center gap-7 text-[13px] font-medium tracking-wide"
           >
             {navItems.map((item) => {
               const active = isActive(item.href);
+              if (item.accent) {
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border text-xs font-bold uppercase tracking-wider transition-all ${
+                      active
+                        ? "bg-[#0a0a0a] text-[#e8d3b0] border-[#0a0a0a]"
+                        : "bg-[#f7f7f6] text-[#0a0a0a] border-black/25 hover:bg-[#0a0a0a] hover:text-[#e8d3b0] hover:border-[#0a0a0a]"
+                    }`}
+                  >
+                    <BookOpen className="w-3.5 h-3.5" />
+                    <span>{item.label}</span>
+                  </Link>
+                );
+              }
+
               return (
                 <Link
                   key={item.href}
@@ -164,7 +186,7 @@ export default function Header() {
               aria-label="Open menu"
               aria-expanded={drawerOpen}
               aria-controls={drawerId}
-              className="lg:hidden inline-flex items-center justify-center w-11 h-11 border border-black/15 text-black cursor-pointer"
+              className="lg:hidden inline-flex items-center justify-center w-11 h-11 rounded-lg border border-black/15 text-black cursor-pointer"
             >
               <Menu className="w-5 h-5" />
             </button>
@@ -201,7 +223,7 @@ export default function Header() {
                 onClick={closeDrawer}
                 aria-label="Close menu"
                 autoFocus
-                className="inline-flex items-center justify-center w-10 h-10 border border-white/20 text-white cursor-pointer"
+                className="inline-flex items-center justify-center w-10 h-10 rounded-lg border border-white/20 text-white cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -213,21 +235,22 @@ export default function Header() {
                   <Link
                     href={item.href}
                     onClick={closeDrawer}
-                    className="block py-4 text-lg font-medium text-white/90 hover:text-white"
+                    className={`flex items-center justify-between py-4 text-lg font-medium ${
+                      item.accent
+                        ? "text-[#e8d3b0] font-bold"
+                        : "text-white/90 hover:text-white"
+                    }`}
                   >
-                    {item.label}
+                    <span>{item.label}</span>
+                    {item.accent && (
+                      <span className="inline-flex items-center gap-1.5 text-[11px] uppercase tracking-widest px-2.5 py-1 rounded-full border border-[#e8d3b0]/40 bg-[#e8d3b0]/10 text-[#e8d3b0]">
+                        <BookOpen className="w-3.5 h-3.5" />
+                        <span>PDF</span>
+                      </span>
+                    )}
                   </Link>
                 </li>
               ))}
-              <li>
-                <Link
-                  href="/catalogs"
-                  onClick={closeDrawer}
-                  className="block py-4 text-base text-white/65 hover:text-white"
-                >
-                  {t("catalogs")}
-                </Link>
-              </li>
               <li>
                 <Link
                   href="/about"
@@ -249,7 +272,7 @@ export default function Header() {
               <Link
                 href="/contact"
                 onClick={closeDrawer}
-                className="w-full py-3.5 bg-white text-black text-center text-xs font-bold uppercase tracking-widest"
+                className="w-full py-3.5 rounded-lg bg-white text-black text-center text-xs font-bold uppercase tracking-widest"
               >
                 {t("contact_now")}
               </Link>

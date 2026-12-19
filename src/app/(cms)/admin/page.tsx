@@ -9,8 +9,12 @@ import {
   getAdminInquiries,
   getAuthenticatedAdmin,
   getSiteSettings,
+  type UiTranslationMap,
 } from "@/lib/repositories/cms";
 import AdminStudioClient from "@/components/admin/AdminStudioClient";
+import enMessages from "../../../../messages/en.json";
+import ruMessages from "../../../../messages/ru.json";
+import hyMessages from "../../../../messages/hy.json";
 
 export const dynamic = "force-dynamic";
 
@@ -80,6 +84,12 @@ export default async function AdminStudioPage() {
       initialInquiries={inquiries}
       initialGeneral={settings.general}
       initialZealControl={settings.zealControl}
+      initialUiTranslations={settings.uiTranslations}
+      baseDictionaries={{
+        en: enMessages as UiTranslationMap,
+        ru: ruMessages as UiTranslationMap,
+        hy: hyMessages as UiTranslationMap,
+      }}
     />
   );
 }

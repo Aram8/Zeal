@@ -1,6 +1,6 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import Image from "next/image";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, BookOpen } from "lucide-react";
 import { Link } from "@/i18n/routing";
 import HarmonicWaveCanvas from "@/components/motion/HarmonicWaveCanvas";
 import {
@@ -44,7 +44,7 @@ export default async function HomePage({
 
   return (
     <div className="bg-white text-[#0a0a0a]">
-      {/* 1. Sculpted Architectural Hero with Fast Pre-Baked Loudspeaker Render */}
+      {/* 1. Sculpted Architectural Hero */}
       <section className="relative min-h-[calc(94svh-4.5rem)] flex flex-col justify-between px-6 md:px-10 py-10 md:py-14 overflow-hidden">
         <div className="absolute inset-4 md:inset-8 rounded-2xl border border-black/12 overflow-hidden pointer-events-none shadow-[0_12px_40px_rgba(0,0,0,0.04)]">
           <Image
@@ -73,7 +73,6 @@ export default async function HomePage({
               {tHome("subtitle")}
             </p>
 
-            {/* Single Primary Hero CTA (Zeal Control link removed per feedback) */}
             <div className="pt-2">
               <Link
                 href="/contact"
@@ -86,7 +85,6 @@ export default async function HomePage({
           </FadeIn>
         </div>
 
-        {/* Sculpted Floating Metrics Bar */}
         <div className="max-w-7xl w-full mx-auto relative z-10 pt-12 px-4 md:px-8">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-3xl">
             <div className="rounded-xl bg-white/85 backdrop-blur-xs border border-black/10 px-5 py-4">
@@ -117,7 +115,7 @@ export default async function HomePage({
         </div>
       </section>
 
-      {/* 2. Solutions by Space (Conference, Private Residences, Hospitality, Hotels, Retail) */}
+      {/* 2. Solutions by Space */}
       <section className="py-24 px-6 md:px-10 bg-gradient-to-b from-[#f7f7f6] to-white border-t border-black/10">
         <div className="max-w-7xl mx-auto space-y-12">
           <FadeIn className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
@@ -138,7 +136,7 @@ export default async function HomePage({
         </div>
       </section>
 
-      {/* 3. Exclusive K-Group Trio */}
+      {/* 3. Exclusive K-Group Trio + Accented Product Catalogs Callout */}
       <section className="py-16 md:py-20 px-6 md:px-10 bg-white">
         <div className="max-w-7xl mx-auto space-y-10">
           <FadeIn className="space-y-2">
@@ -198,43 +196,40 @@ export default async function HomePage({
               );
             })}
           </div>
-        </div>
-      </section>
 
-      {/* 4. Zeal Control Software Spotlight */}
-      <section className="py-12 px-6 md:px-10 bg-white">
-        <div className="max-w-7xl mx-auto rounded-3xl bg-[#0a0a0a] text-white p-8 md:p-14 lg:p-16 relative overflow-hidden">
-          <div className="absolute inset-x-0 top-0 h-56 opacity-55 pointer-events-none">
-            <HarmonicWaveCanvas variant="warm-dark" lineCount={5} />
-          </div>
-
-          <div className="relative z-10 space-y-12">
-            <FadeIn className="flex flex-col md:flex-row md:items-end justify-between gap-6">
-              <div className="max-w-2xl space-y-3">
-                <p className="text-xs font-mono uppercase tracking-[0.22em] text-[#e8d3b0]">
-                  {tHome("zc_eyebrow")}
-                </p>
-                <h2 className="text-3xl sm:text-5xl font-extrabold tracking-tight">
-                  {tText(zealControl.headline, locale)}
-                </h2>
+          {/* Accented Product Catalogs Banner */}
+          <div className="rounded-2xl border-2 border-[#0a0a0a] bg-[#0a0a0a] text-white p-7 md:p-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6 relative overflow-hidden">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-transparent via-[#e8d3b0] to-transparent"
+            />
+            <div className="space-y-2 max-w-2xl">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#e8d3b0]/15 border border-[#e8d3b0]/40 text-[#e8d3b0] text-[11px] font-mono uppercase tracking-widest">
+                <BookOpen className="w-3.5 h-3.5" />
+                <span>{tHome("catalogs_badge")}</span>
               </div>
+              <h3 className="text-2xl md:text-3xl font-extrabold tracking-tight">
+                {tHome("catalogs_banner_title")}
+              </h3>
+              <p className="text-sm text-white/70">
+                {tHome("catalogs_banner_desc")}
+              </p>
+            </div>
 
-              <Link
-                href="/zeal-control"
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-lg bg-white text-black text-xs font-bold uppercase tracking-widest hover:bg-white/90 transition-colors self-start md:self-end shrink-0"
-              >
-                <span>{tHome("zc_cta")}</span>
-                <ArrowUpRight className="w-4 h-4" />
-              </Link>
-            </FadeIn>
-
-            <ZealControlArchitectureCard />
+            <Link
+              href="/catalogs"
+              className="inline-flex items-center gap-2.5 px-7 py-4 rounded-xl bg-[#e8d3b0] text-[#0a0a0a] text-xs font-extrabold uppercase tracking-widest hover:bg-white transition-colors shrink-0 self-start lg:self-center shadow-lg"
+            >
+              <BookOpen className="w-4 h-4" />
+              <span>{tHome("catalogs_banner_cta")}</span>
+              <ArrowUpRight className="w-4 h-4" />
+            </Link>
           </div>
         </div>
       </section>
 
-      {/* 5. Selected Portfolio (Rich Framed Architectural Cards) */}
-      <section className="py-24 px-6 md:px-10 bg-white">
+      {/* 4. Selected Portfolio */}
+      <section className="py-24 px-6 md:px-10 bg-white border-t border-black/10">
         <div className="max-w-7xl mx-auto space-y-12">
           <FadeIn className="flex flex-col sm:flex-row sm:items-end justify-between gap-6">
             <div>
@@ -321,7 +316,7 @@ export default async function HomePage({
 
       <AcousticDivider className="max-w-7xl mx-auto px-6 md:px-10" />
 
-      {/* 6. Regional Partner Showcase */}
+      {/* 5. Regional Partner Showcase */}
       <section className="py-20 px-6 md:px-10 bg-white">
         <div className="max-w-7xl mx-auto flex flex-col lg:flex-row lg:items-center justify-between gap-10">
           <div className="max-w-md space-y-3">
@@ -365,6 +360,41 @@ export default async function HomePage({
                 )}
               </a>
             ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 6. End of Page: Zeal Control Partner Perk Section */}
+      <section className="pb-24 pt-6 px-6 md:px-10 bg-white">
+        <div className="max-w-7xl mx-auto rounded-3xl bg-[#0a0a0a] text-white p-8 md:p-14 lg:p-16 relative overflow-hidden">
+          <div className="absolute inset-x-0 top-0 h-56 opacity-55 pointer-events-none">
+            <HarmonicWaveCanvas variant="warm-dark" lineCount={5} />
+          </div>
+
+          <div className="relative z-10 space-y-10">
+            <FadeIn className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+              <div className="max-w-2xl space-y-3">
+                <span className="inline-block px-3 py-1 rounded-full border border-[#e8d3b0]/40 bg-[#e8d3b0]/10 text-[#e8d3b0] text-[11px] font-mono uppercase tracking-widest">
+                  {tHome("zc_eyebrow")}
+                </span>
+                <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight">
+                  {tText(zealControl.headline, locale)}
+                </h2>
+                <p className="text-sm md:text-base text-white/70">
+                  {tText(zealControl.subheadline, locale)}
+                </p>
+              </div>
+
+              <Link
+                href="/zeal-control"
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-lg bg-white text-black text-xs font-bold uppercase tracking-widest hover:bg-white/90 transition-colors self-start md:self-end shrink-0"
+              >
+                <span>{tHome("zc_cta")}</span>
+                <ArrowUpRight className="w-4 h-4" />
+              </Link>
+            </FadeIn>
+
+            <ZealControlArchitectureCard />
           </div>
         </div>
       </section>

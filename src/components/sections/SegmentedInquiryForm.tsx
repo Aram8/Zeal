@@ -7,30 +7,29 @@ import { Check, ArrowUpRight } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import type { InquiryType } from "@/lib/types/cms";
 
-const VALID_TRACKS: InquiryType[] = [
+type MainContactTrack = Exclude<InquiryType, "zeal_control">;
+
+const VALID_TRACKS: MainContactTrack[] = [
   "conference_venue",
   "residential",
   "hospitality_venue",
   "dealer_partner",
-  "zeal_control",
   "architect",
 ];
 
 export default function SegmentedInquiryForm({
   defaultTrack = "conference_venue",
-  dark = false,
 }: {
-  defaultTrack?: InquiryType;
-  dark?: boolean;
+  defaultTrack?: MainContactTrack;
 }) {
   const t = useTranslations("Contact");
   const locale = useLocale();
   const searchParams = useSearchParams();
 
-  const [track, setTrack] = useState<InquiryType>(defaultTrack);
+  const [track, setTrack] = useState<MainContactTrack>(defaultTrack);
 
   useEffect(() => {
-    const paramTrack = searchParams.get("track") as InquiryType | null;
+    const paramTrack = searchParams.get("track") as MainContactTrack | null;
     if (paramTrack && VALID_TRACKS.includes(paramTrack)) {
       setTrack(paramTrack);
     }
@@ -45,12 +44,11 @@ export default function SegmentedInquiryForm({
   const [honeypot, setHoneypot] = useState("");
   const [status, setStatus] = useState<"idle" | "submitting" | "success" | "error">("idle");
 
-  const tracks: { value: InquiryType; label: string }[] = [
+  const tracks: { value: MainContactTrack; label: string }[] = [
     { value: "conference_venue", label: t("track_conference") },
     { value: "residential", label: t("track_residential") },
     { value: "hospitality_venue", label: t("track_hospitality") },
     { value: "dealer_partner", label: t("track_dealer") },
-    { value: "zeal_control", label: t("track_zeal_control") },
     { value: "architect", label: t("track_architect") },
   ];
 
@@ -125,9 +123,7 @@ export default function SegmentedInquiryForm({
     <form
       onSubmit={handleSubmit}
       method="POST"
-      className={`bg-[#0a0a0a] text-white rounded-2xl ${
-        dark ? "border border-white/15" : "shadow-2xl"
-      } p-7 md:p-11 space-y-7`}
+      className="bg-[#0a0a0a] text-white rounded-2xl shadow-2xl p-7 md:p-11 space-y-7"
     >
       <div className="visually-hidden" aria-hidden="true">
         <label htmlFor="zeal-website-hp">Website</label>

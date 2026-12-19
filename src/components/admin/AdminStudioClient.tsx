@@ -15,10 +15,16 @@ import {
   Users,
   BookOpen,
   Inbox,
+  Languages,
   LogOut,
   X,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import type {
+  UiTranslationMap,
+  UiTranslationsOverrides,
+} from "@/lib/repositories/cms";
+import TranslationsManagerTab from "@/components/admin/TranslationsManagerTab";
 import {
   PROJECT_CATEGORIES,
   type CmsBrand,
@@ -33,7 +39,13 @@ import {
   type ZealControlSettings,
 } from "@/lib/types/cms";
 
-type TabId = "projects" | "zeal_control" | "partners" | "brands_catalogs" | "inquiries";
+type TabId =
+  | "projects"
+  | "translations"
+  | "zeal_control"
+  | "partners"
+  | "brands_catalogs"
+  | "inquiries";
 type LangTab = "en" | "ru" | "hy";
 
 function slugify(input: string): string {
@@ -61,6 +73,8 @@ export default function AdminStudioClient({
   initialInquiries,
   initialGeneral,
   initialZealControl,
+  initialUiTranslations,
+  baseDictionaries,
 }: {
   admin: { user_id: string; email: string; role: string };
   initialProjects: CmsProject[];
@@ -70,6 +84,12 @@ export default function AdminStudioClient({
   initialInquiries: CmsInquiry[];
   initialGeneral: GeneralSettings;
   initialZealControl: ZealControlSettings;
+  initialUiTranslations: UiTranslationsOverrides;
+  baseDictionaries: {
+    en: UiTranslationMap;
+    ru: UiTranslationMap;
+    hy: UiTranslationMap;
+  };
 }) {
   const supabase = createClient();
 
@@ -567,6 +587,11 @@ export default function AdminStudioClient({
               id: "projects" as TabId,
               label: `Projects & Venues (${projects.length})`,
               icon: FolderKanban,
+            },
+            {
+              id: "translations" as TabId,
+              label: "Texts & Translations (EN/RU/HY)",
+              icon: Languages,
             },
             {
               id: "zeal_control" as TabId,
@@ -1918,6 +1943,17 @@ export default function AdminStudioClient({
               ))
             )}
           </div>
+        )}
+
+        {/* ====================================================================
+            TAB: TEXTS & TRANSLATIONS (EN / RU / HY)
+            ==================================================================== */}
+        {tab === "translations" && (
+          <TranslationsManagerTab
+            baseDictionaries={baseDictionaries}
+            initialOverrides={initialUiTranslations}
+            onSaved={notify}
+          />
         )}
       </main>
     </div>

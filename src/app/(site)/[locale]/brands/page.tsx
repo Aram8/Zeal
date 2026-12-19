@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import Image from "next/image";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, BookOpen } from "lucide-react";
 import { Link } from "@/i18n/routing";
 import HarmonicWaveCanvas from "@/components/motion/HarmonicWaveCanvas";
 import { FadeIn, LineArrayBars } from "@/components/motion/AcousticPrimitives";
@@ -20,15 +20,14 @@ export default async function BrandsOverviewPage({
   const { locale } = await params;
   setRequestLocale(locale);
 
-  const [t, tNav, brands] = await Promise.all([
+  const [t, brands] = await Promise.all([
     getTranslations("Brands"),
-    getTranslations("Navigation"),
     getBrands(),
   ]);
 
   return (
     <div className="bg-white text-[#0a0a0a]">
-      <section className="relative py-20 md:py-24 px-6 md:px-10 border-b border-black/10 overflow-hidden">
+      <section className="relative py-20 md:py-24 px-6 md:px-10 border-b border-black/10 overflow-hidden bg-architectural-grid">
         <div className="absolute inset-x-0 bottom-0 h-36 pointer-events-none">
           <HarmonicWaveCanvas variant="light" lineCount={4} />
         </div>
@@ -47,10 +46,11 @@ export default async function BrandsOverviewPage({
 
           <Link
             href="/catalogs"
-            className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest border-b border-black pb-1 self-start md:self-end"
+            className="inline-flex items-center gap-2.5 px-6 py-3.5 rounded-xl bg-[#0a0a0a] text-[#e8d3b0] text-xs font-bold uppercase tracking-widest shadow-lg hover:bg-black/85 transition-colors self-start md:self-end shrink-0"
           >
-            <span>{tNav("catalogs")}</span>
-            <ArrowUpRight className="w-3.5 h-3.5" />
+            <BookOpen className="w-4 h-4" />
+            <span>{t("catalogs_cta")}</span>
+            <ArrowUpRight className="w-4 h-4" />
           </Link>
         </div>
       </section>
@@ -64,16 +64,16 @@ export default async function BrandsOverviewPage({
               <Link
                 key={brand.slug}
                 href={`/brands/${brand.slug}`}
-                className={`group grid grid-cols-1 lg:grid-cols-12 border transition-colors ${
+                className={`group rounded-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 border transition-all ${
                   isWarm
                     ? "border-black bg-[#0a0a0a] text-white"
-                    : "border-black/12 bg-white text-black hover:border-black"
+                    : "border-black/12 bg-white text-black hover:border-black hover:shadow-xl"
                 }`}
               >
                 <div className="lg:col-span-7 p-8 md:p-12 flex flex-col justify-between gap-8">
                   <div className="space-y-4">
                     <div className="flex items-center justify-between">
-                      <div className="w-16 h-16 border border-current/15 bg-white overflow-hidden flex items-center justify-center">
+                      <div className="w-16 h-16 rounded-xl border border-current/15 bg-white overflow-hidden flex items-center justify-center">
                         <Image
                           src={brand.logo_url}
                           alt={brand.name}
