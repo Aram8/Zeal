@@ -34,7 +34,17 @@ async function refreshAdminSession(request: NextRequest) {
 }
 
 export default async function proxy(request: NextRequest) {
-  const { pathname } = request.nextUrl;
+  const { pathname, searchParams } = request.nextUrl;
+
+  // Forward root Supabase magic-link / recovery redirects (`/?code=...`) to `/auth/confirm`
+  if (
+    (pathname === "/" || pathname === "/en" || pathname === "/ru" || pathname === "/hy") &&
+    (searchParams.has("code") || searchParams.has("token_hash"))
+  ) {
+    const confirmUrl = request.nextUrl.clone();
+    confirmUrl.pathname = "/auth/confirm";
+    return NextResponse.redirect(confirmUrl);
+  }
 
   if (pathname.startsWith("/api")) {
     return NextResponse.next();

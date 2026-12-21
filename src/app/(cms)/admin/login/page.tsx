@@ -70,15 +70,64 @@ export default function AdminLoginPage() {
     setLoading(false);
   };
 
+  const handleForgotPassword = async () => {
+    const targetEmail = email.trim();
+    if (!targetEmail) {
+      setMessage({
+        type: "error",
+        text: "Enter your admin email above first, then click Forgot password.",
+      });
+      return;
+    }
+    setLoading(true);
+    setMessage(null);
+    const supabase = createClient();
+    const { error } = await supabase.auth.resetPasswordForEmail(targetEmail, {
+      redirectTo: `${window.location.origin}/auth/confirm?reset=1`,
+    });
+    setLoading(false);
+    if (error) {
+      setMessage({ type: "error", text: error.message });
+      return;
+    }
+    setMessage({
+      type: "info",
+      text: "Password reset link sent to your email. Opening it will let you set a new password.",
+    });
+  };
+
   const handleVerifyOtp = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     setMessage(null);
 
+    const raw = otpCode.trim();
+    // If user pasted a redirected URL containing ?code=..., extract and exchange it
+    if (raw.startsWith("http://") || raw.startsWith("https://")) {
+      try {
+        const parsed = new URL(raw);
+        const urlCode = parsed.searchParams.get("code");
+        const urlTokenHash = parsed.searchParams.get("token_hash");
+        const urlType = parsed.searchParams.get("type");
+        if (urlCode) {
+          window.location.href = `/auth/confirm?code=${encodeURIComponent(urlCode)}`;
+          return;
+        }
+        if (urlTokenHash && urlType) {
+          window.location.href = `/auth/confirm?token_hash=${encodeURIComponent(
+            urlTokenHash
+          )}&type=${encodeURIComponent(urlType)}`;
+          return;
+        }
+      } catch {
+        // Fall through to standard OTP token verification
+      }
+    }
+
     const supabase = createClient();
     const { error } = await supabase.auth.verifyOtp({
       email: email.trim(),
-      token: otpCode.trim(),
+      token: raw,
       type: "email",
     });
 
@@ -224,6 +273,15 @@ export default function AdminLoginPage() {
             >
               {loading ? "Signing in..." : "Sign In to CMS"}
             </button>
+
+            <button
+              type="button"
+              onClick={() => void handleForgotPassword()}
+              disabled={loading}
+              className="w-full text-center text-xs text-white/55 hover:text-white underline underline-offset-4 cursor-pointer"
+            >
+              Forgot password? Send reset email
+            </button>
           </form>
         ) : !otpSent ? (
           <form onSubmit={handleSendOtp} className="space-y-5">
@@ -264,17 +322,17 @@ export default function AdminLoginPage() {
                 htmlFor="cms-otp-code"
                 className="text-xs font-semibold uppercase tracking-wider text-white/65"
               >
-                One-Time Code (from email)
+                6-Digit Code or Pasted Redirect Link
               </label>
               <input
                 id="cms-otp-code"
                 type="text"
                 required
-                inputMode="numeric"
                 autoComplete="one-time-code"
                 value={otpCode}
                 onChange={(e) => setOtpCode(e.target.value)}
-                className="min-h-[48px] px-3.5 py-2.5 bg-white/[0.05] border border-white/20 focus:border-white text-white font-mono tracking-widest text-base"
+                placeholder="Paste 6-digit code or link..."
+                className="min-h-[48px] px-3.5 py-2.5 bg-white/[0.05] border border-white/20 focus:border-white text-white font-mono text-sm"
               />
             </div>
 

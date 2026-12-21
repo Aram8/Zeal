@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -156,6 +156,13 @@ export default function AdminStudioClient({
   const [passwordModalOpen, setPasswordModalOpen] = useState(
     Boolean(admin.must_change_password)
   );
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("reset") === "1") {
+      setPasswordModalOpen(true);
+    }
+  }, []);
   const [passwordDrafts, setPasswordDrafts] = useState<Record<string, string>>(
     {}
   );
